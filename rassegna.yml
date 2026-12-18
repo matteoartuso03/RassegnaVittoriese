@@ -1,0 +1,66 @@
+name: Aggiorna rassegna stampa
+
+# Solo avvio manuale: Actions → "Aggiorna rassegna stampa" → Run workflow
+on:
+  workflow_dispatch:
+    inputs:
+      pubblica_pagina:
+        description: "Aggiorna anche la pagina web (GitHub Pages)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Evita due aggiornamenti contemporanei
+concurrency:
+  group: rassegna
+  cancel-in-progress: false
+
+jobs:
+  rassegna:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TG_API_ID: ${{ secrets.TG_API_ID }}
+      TG_API_HASH: ${{ secrets.TG_API_HASH }}
+      TG_SESSION_STRING: ${{ secrets.TG_SESSION_STRING }}
+      TG_CHAT: ${{ secrets.TG_CHAT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - name: Esegui la rassegna
+        run: python run.py all
+
+      - name: Salva i risultati completi (privato, 30 giorni)
+        uses: actions/upload-artifact@v4
+        with:
+          name: rassegna-${{ github.run_number }}
+          path: lavoro/
+          retention-days: 30
+
+      - name: Prepara la pagina web
+        if: ${{ inputs.pubblica_pagina }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: pubblico/
+
+  pagina:
+    if: ${{ inputs.pubblica_pagina }}
+    needs: rassegna
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Pubblica su GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

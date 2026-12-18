@@ -1,0 +1,14 @@
+{
+  "telegram": {
+    "chat": "https://web.telegram.org/a/#-1002223957460",
+    "api_id": 0,
+    "api_hash": "",
+    "session": "proto_session"
+  },
+  "parola_titolo": "Treviso",
+  "parole_chiave": ["Vittorio Veneto", "Gianluca Posocco", "Gianantonio Da Re", "Toni Da Re"],
+  "quotidiani_attesi": [],
+  "cartella_lavoro": "rassegna",
+  "dpi": 110,
+  "sintesi_max_caratteri": 500
+}

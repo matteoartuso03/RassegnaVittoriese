@@ -1,0 +1,2 @@
+telethon>=1.36
+pymupdf>=1.24
