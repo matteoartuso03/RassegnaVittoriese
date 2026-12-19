@@ -2,7 +2,7 @@ name: Aggiorna rassegna stampa
 
 on:
   schedule:
-    # Ogni ora, in UTC. Il job "controllo" applica la finestra oraria italiana.
+    # Ogni ora, in UTC
     - cron: "0 * * * *"
   workflow_dispatch:
     inputs:
@@ -21,32 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  controllo:
-    runs-on: ubuntu-latest
-    outputs:
-      esegui: ${{ steps.check.outputs.esegui }}
-    steps:
-      - id: check
-        env:
-          EVENTO: ${{ github.event_name }}
-          INIZIO: ${{ vars.ORA_INIZIO || 7 }}
-          FINE: ${{ vars.ORA_FINE || 22 }}
-        run: |
-          if [ "$EVENTO" != "schedule" ]; then
-            echo "esegui=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          ORA=$(TZ=Europe/Rome date +%-H)
-          echo "Ora italiana: $ORA (finestra $INIZIO-$FINE)"
-          if [ "$ORA" -ge "$INIZIO" ] && [ "$ORA" -le "$FINE" ]; then
-            echo "esegui=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "esegui=false" >> "$GITHUB_OUTPUT"
-          fi
-
   rassegna:
-    needs: controllo
-    if: ${{ needs.controllo.outputs.esegui == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -62,12 +37,12 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Esegui la rassegna
         run: python run.py all
-      - name: Salva i risultati completi (privato, 30 giorni)
+      - name: Salva i risultati completi (privato, 2 giorni)
         uses: actions/upload-artifact@v4
         with:
           name: rassegna-${{ github.run_number }}
           path: lavoro/
-          retention-days: 30
+          retention-days: 2
       - name: Prepara la pagina web
         if: ${{ github.event_name == 'schedule' || inputs.pubblica_pagina }}
         uses: actions/upload-pages-artifact@v3
