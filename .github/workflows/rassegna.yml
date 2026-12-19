@@ -2,11 +2,8 @@ name: Aggiorna rassegna stampa
 
 on:
   schedule:
-    # Orari in UTC: il job controlla l'ora italiana e procede solo tra le 7 e le 9
-    - cron: "30 5 * * *"
-    - cron: "30 6 * * *"
-    - cron: "30 7 * * *"
-    - cron: "30 8 * * *"
+    # Ogni ora, in UTC. Il job "controllo" applica la finestra oraria italiana.
+    - cron: "0 * * * *"
   workflow_dispatch:
     inputs:
       pubblica_pagina:
@@ -30,14 +27,18 @@ jobs:
       esegui: ${{ steps.check.outputs.esegui }}
     steps:
       - id: check
+        env:
+          EVENTO: ${{ github.event_name }}
+          INIZIO: ${{ vars.ORA_INIZIO || 7 }}
+          FINE: ${{ vars.ORA_FINE || 22 }}
         run: |
-          if [ "${{ github.event_name }}" != "schedule" ]; then
+          if [ "$EVENTO" != "schedule" ]; then
             echo "esegui=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           ORA=$(TZ=Europe/Rome date +%-H)
-          echo "Ora italiana: $ORA"
-          if [ "$ORA" -ge 7 ] && [ "$ORA" -le 9 ]; then
+          echo "Ora italiana: $ORA (finestra $INIZIO-$FINE)"
+          if [ "$ORA" -ge "$INIZIO" ] && [ "$ORA" -le "$FINE" ]; then
             echo "esegui=true" >> "$GITHUB_OUTPUT"
           else
             echo "esegui=false" >> "$GITHUB_OUTPUT"
