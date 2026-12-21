@@ -1,0 +1,4 @@
+lavoro/
+pubblico/
+*.session
+__pycache__/

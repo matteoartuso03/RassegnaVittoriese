@@ -128,6 +128,10 @@ def build():
         "</body></html>"
     )
     (work / "rassegna.html").write_text(page, encoding="utf-8")
+    # Anche nell'artifact (lavoro/) servono manifest, icone e service worker,
+    # altrimenti il link al manifest è rotto quando si apre il file scaricato.
+    if (ROOT / "pwa").exists():
+        shutil.copytree(ROOT / "pwa", work, dirs_exist_ok=True)
 
     pubblico = ROOT / cfg.get("cartella_pubblica", "pubblico")
     if pubblico.exists():
