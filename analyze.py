@@ -2,7 +2,7 @@
 import hashlib, json, re
 from datetime import datetime
 import fitz  # PyMuPDF
-from common import ROOT, load_config, norm, kw_pattern, slug
+from common import ROOT, TZ, load_config, norm, kw_pattern, slug
 
 SPEZZA_FRASI = re.compile(r"(?<=[.!?])\s+|\n\s*\n")
 
@@ -74,7 +74,7 @@ def analyze():
 
     risultati.sort(key=lambda r: (norm(r["testata"]), r["pagina"]))
     out = {
-        "generato": datetime.now().isoformat(timespec="minutes"),
+        "generato": datetime.now(TZ).strftime("%d/%m/%Y %H:%M"),
         "parole_chiave": kws,
         "risultati": risultati,
         "non_disponibili": non_disponibili,

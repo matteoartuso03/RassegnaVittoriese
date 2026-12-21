@@ -59,7 +59,7 @@ def build():
     n_pagine = len(dati["risultati"])
     n_testate = len(per_testata)
     parole = ", ".join(esc(p) for p in dati["parole_chiave"])
-    aggiornato = esc(dati["generato"].replace("T", " "))
+    aggiornato = esc(dati["generato"])
 
     header = (
         "<header><div class='wrap'>"
@@ -116,8 +116,15 @@ def build():
         "<!doctype html><html lang='it'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width,initial-scale=1'>"
         "<title>Rassegna stampa</title>"
+        "<meta name='theme-color' content='#2f5bea'>"
+        "<meta name='apple-mobile-web-app-capable' content='yes'>"
+        "<meta name='apple-mobile-web-app-title' content='Rassegna'>"
+        "<link rel='manifest' href='./manifest.json'>"
+        "<link rel='icon' type='image/png' sizes='192x192' href='./icons/icon-192.png'>"
+        "<link rel='apple-touch-icon' href='./icons/icon-192.png'>"
         f"<style>{CSS}</style></head><body>"
         f"{header}<main class='wrap'>{''.join(corpo)}{''.join(avvisi)}</main>{footer}"
+        "<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js');}</script>"
         "</body></html>"
     )
     (work / "rassegna.html").write_text(page, encoding="utf-8")
@@ -126,6 +133,8 @@ def build():
     if pubblico.exists():
         shutil.rmtree(pubblico)
     pubblico.mkdir(parents=True)
+    if (ROOT / "pwa").exists():
+        shutil.copytree(ROOT / "pwa", pubblico, dirs_exist_ok=True)
     (pubblico / "index.html").write_text(page, encoding="utf-8")
     if (work / "immagini").exists():
         shutil.copytree(work / "immagini", pubblico / "immagini")
