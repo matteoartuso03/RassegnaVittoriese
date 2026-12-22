@@ -3,7 +3,10 @@ name: Aggiorna rassegna stampa
 on:
   schedule:
     # Ogni ora, in UTC
-    - cron: "0 * * * *"
+    - cron: "0 * * * *"  
+    - cron: "15 * * * *"  
+    - cron: "30 * * * *"  
+    - cron: "45 * * * *"
     
     - cron: "0 6 * * *"  
     - cron: "15 6 * * *"  
