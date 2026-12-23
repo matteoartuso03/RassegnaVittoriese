@@ -62,6 +62,149 @@ btn.addEventListener('click', async () => {
 });
 </script>"""
 
+LB_CSS = """
+.lb{position:fixed;inset:0;z-index:100;background:rgba(6,8,13,.95);color:#fff;display:flex;flex-direction:column}
+.lb[hidden]{display:none}
+.lb-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.6rem;padding:.6rem 1rem;font-size:.9rem}
+.lb-titolo{font-weight:600;min-width:0}
+.lb-tools{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+.lb-tools button,.lb-tools a{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:8px;padding:.4rem .7rem;font:inherit;font-size:.85rem;cursor:pointer;text-decoration:none}
+.lb-tools button:hover,.lb-tools a:hover{background:rgba(255,255,255,.26)}
+.lb-stage{flex:1;overflow:auto;padding:.5rem 3.2rem;-webkit-overflow-scrolling:touch}
+.lb-stage img{display:block;margin:0 auto;max-width:100%;height:auto;user-select:none;-webkit-user-drag:none;cursor:zoom-in;transition:width .15s}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:2.6rem;height:2.6rem;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:1.6rem;line-height:1;cursor:pointer;z-index:2}
+.lb-nav:hover{background:rgba(255,255,255,.3)}
+.lb-prev{left:.5rem}
+.lb-next{right:.5rem}
+.lb-count{position:absolute;bottom:.6rem;left:50%;transform:translateX(-50%);font-size:.85rem;background:rgba(0,0,0,.45);padding:.2rem .7rem;border-radius:999px;z-index:2}
+@media (max-width:640px){
+  #lb-img-link{display:none}
+  .lb-stage{padding:.5rem .3rem 3.4rem}
+  .lb-nav{width:2.3rem;height:2.3rem;font-size:1.3rem;top:auto;bottom:.6rem;transform:none}
+  .lb-prev{left:.6rem}
+  .lb-next{right:.6rem}
+  .lb-count{bottom:1.2rem}
+}
+"""
+
+LB_HTML = """<div id='lb' class='lb' hidden role='dialog' aria-modal='true' aria-label='Visualizzatore pagina'>
+  <div class='lb-top'>
+    <span id='lb-titolo' class='lb-titolo'></span>
+    <div class='lb-tools'>
+      <button id='lb-minus' type='button' aria-label='Riduci zoom'>−</button>
+      <button id='lb-reset' type='button' aria-label='Zoom 100%'>100%</button>
+      <button id='lb-plus' type='button' aria-label='Aumenta zoom'>+</button>
+      <a id='lb-img-link' target='_blank' rel='noopener'>Immagine ↗</a>
+      <a id='lb-msg-link' target='_blank' rel='noopener'>Messaggio ↗</a>
+      <button id='lb-close' type='button' aria-label='Chiudi'>✕</button>
+    </div>
+  </div>
+  <div id='lb-stage' class='lb-stage'><img id='lb-img' alt=''></div>
+  <button id='lb-prev' class='lb-nav lb-prev' type='button' aria-label='Pagina precedente'>‹</button>
+  <button id='lb-next' class='lb-nav lb-next' type='button' aria-label='Pagina successiva'>›</button>
+  <div id='lb-count' class='lb-count'></div>
+</div>"""
+
+LB_JS = """
+(function () {
+  var G = __GALLERIA__;
+  if (!G.length) return;
+  var ZOOM = [1, 1.5, 2, 3, 4];
+  var lb = document.getElementById('lb');
+  var img = document.getElementById('lb-img');
+  var stage = document.getElementById('lb-stage');
+  var titolo = document.getElementById('lb-titolo');
+  var count = document.getElementById('lb-count');
+  var aprImg = document.getElementById('lb-img-link');
+  var aprMsg = document.getElementById('lb-msg-link');
+  var resetBtn = document.getElementById('lb-reset');
+  var i = 0, zi = 0, tx = null, ty = null;
+
+  function applyZoom() {
+    var z = ZOOM[zi];
+    if (z === 1) {
+      img.style.maxWidth = '100%';
+      img.style.maxHeight = 'calc(100vh - 7rem)';
+      img.style.width = '';
+    } else {
+      img.style.maxWidth = 'none';
+      img.style.maxHeight = 'none';
+      img.style.width = (z * 100) + '%';
+    }
+    resetBtn.textContent = Math.round(z * 100) + '%';
+  }
+  function show(n) {
+    i = (n + G.length) % G.length;
+    zi = 0;
+    var g = G[i];
+    img.src = g.src;
+    img.alt = g.titolo;
+    titolo.textContent = g.titolo;
+    count.textContent = (i + 1) + ' / ' + G.length;
+    aprImg.href = g.src;
+    aprMsg.href = g.link;
+    applyZoom();
+    stage.scrollTop = 0;
+    stage.scrollLeft = 0;
+    [1, -1].forEach(function (d) {
+      var p = new Image();
+      p.src = G[(i + d + G.length) % G.length].src;
+    });
+  }
+  function openAt(n) {
+    show(n);
+    lb.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+  function close() {
+    lb.hidden = true;
+    document.body.style.overflow = '';
+  }
+  function zoom(d) {
+    zi = Math.max(0, Math.min(ZOOM.length - 1, zi + d));
+    applyZoom();
+  }
+
+  document.querySelectorAll('[data-idx]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      openAt(parseInt(a.getAttribute('data-idx'), 10));
+    });
+  });
+  document.getElementById('lb-prev').onclick = function () { show(i - 1); };
+  document.getElementById('lb-next').onclick = function () { show(i + 1); };
+  document.getElementById('lb-close').onclick = close;
+  document.getElementById('lb-plus').onclick = function () { zoom(1); };
+  document.getElementById('lb-minus').onclick = function () { zoom(-1); };
+  resetBtn.onclick = function () { zi = 0; applyZoom(); };
+  img.addEventListener('dblclick', function () { zi = zi ? 0 : 2; applyZoom(); });
+  stage.addEventListener('click', function (e) {
+    if (e.target === stage && zi === 0) close();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (lb.hidden) return;
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowLeft') show(i - 1);
+    else if (e.key === 'ArrowRight') show(i + 1);
+    else if (e.key === '+' || e.key === '=') zoom(1);
+    else if (e.key === '-') zoom(-1);
+  });
+  stage.addEventListener('touchstart', function (e) {
+    tx = e.touches[0].clientX;
+    ty = e.touches[0].clientY;
+  }, { passive: true });
+  stage.addEventListener('touchend', function (e) {
+    if (tx === null || zi > 0) { tx = null; return; }
+    var dx = e.changedTouches[0].clientX - tx;
+    var dy = e.changedTouches[0].clientY - ty;
+    tx = null;
+    if (Math.abs(dx) > 60 && Math.abs(dy) < 80) {
+      if (dx < 0) show(i + 1); else show(i - 1);
+    }
+  });
+})();
+"""
+
 
 def esc(s):
     return html.escape(str(s))
@@ -110,6 +253,8 @@ def build():
     )
 
     corpo = []
+    galleria = []
+    contatore = 0
     if not per_testata:
         corpo.append("<p class='empty'>Nessuna pagina pertinente trovata per oggi.</p>")
 
@@ -120,10 +265,13 @@ def build():
             "<div class='grid'>"
         )
         for r in sorted(righe, key=lambda x: x["pagina"]):
+            idx = contatore
+            contatore += 1
+            galleria.append({"src": r["immagine"], "titolo": f"{testata} · pagina {r['pagina']}", "link": r["link"]})
             tag_arg = "".join(f"<span class='tag'>{esc(a)}</span>" for a in r["argomenti"])
             corpo.append(
                 "<article class='card'>"
-                f"<a class='thumb' href='{esc(r['immagine'])}' target='_blank'>"
+                f"<a class='thumb' href='{esc(r['immagine'])}' data-idx='{idx}'>"
                 f"<img src='{esc(r['immagine'])}' loading='lazy' alt='Pagina {r['pagina']}'></a>"
                 "<div class='body'>"
                 f"<div class='tags'><span class='tag'>Pagina {r['pagina']}</span>{tag_arg}</div>"
@@ -148,6 +296,8 @@ def build():
     footer = ("<footer>Generata automaticamente · ricerca per parola intera nel testo dei PDF, "
               "nessun modello AI · build " + esc(run_id) + " · commit " + esc(sha) + "</footer>")
 
+    galleria_json = json.dumps(galleria, ensure_ascii=False).replace("</", "<\\/")
+    lb_script = LB_JS.replace("__GALLERIA__", galleria_json)
     page = (
         "<!doctype html><!-- build " + esc(run_id) + " commit " + esc(sha) + " --><html lang='it'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width,initial-scale=1'>"
@@ -158,9 +308,11 @@ def build():
         "<link rel='manifest' href='./manifest.json'>"
         "<link rel='icon' type='image/png' sizes='192x192' href='./icons/icon-192.png'>"
         "<link rel='apple-touch-icon' href='./icons/icon-192.png'>"
-        f"<style>{CSS}</style></head><body>"
+        f"<style>{CSS}{LB_CSS}</style></head><body>"
         f"{header}<main class='wrap'>{''.join(corpo)}{''.join(avvisi)}</main>{footer}"
         f"{script}"
+        f"{LB_HTML}"
+        f"<script>{lb_script}</script>"
         "<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js');}</script>"
         "</body></html>"
     )
